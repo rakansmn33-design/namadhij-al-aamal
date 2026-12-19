@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مسابقة الحلقات الشهرية — نماذج الأعمال</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="mark purple">🏆</div>
+  <div class="brand">مسابقة الحلقات الشهرية<small>نموذج عرض ببيانات تجريبية</small></div>
+  <a class="back" href="index.html">نماذج الأعمال</a>
+</div></header>
+<main class="wrap">
+  <section class="hero purple"><h1>مسابقة الحلقات</h1><p>منافسة الحلقات على لقب الحلقة الأفضل في الشهر، بنتائج أسبوعية وترتيب محسوب تلقائيًا.</p></section>
+  <div class="notice"><span>تنبيه</span>هذه البرامج للعرض فقط، لذلك لا توجد فيها كلمات مرور، ويمكن برمجة أي موقع إن شاء الله حسب طلب الجمعية.</div>
+
+  <section class="stats" id="stats"></section>
+
+  <h2 class="sec">🏆 ترتيب هذا الشهر</h2>
+  <div class="list" id="ranking"></div>
+
+  <h2 class="sec">إضافة نتيجة أسبوعية</h2>
+  <section class="card form">
+    <div class="two">
+      <div><label>الحلقة</label><select id="cCircle"></select></div>
+      <div><label>الأسبوع</label><select id="cWeek"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+    </div>
+    <div><label>النقاط (من 100)</label><input id="cScore" type="number" min="0" max="100" value="90"></div>
+    <button class="btn purple" type="button" id="addScore">حفظ النتيجة وتحديث الترتيب</button>
+  </section>
+
+  <h2 class="sec">آخر النتائج الأسبوعية</h2>
+  <div class="list" id="recent"></div>
+  <p class="foot">بيانات تجريبية وهمية — الحلقات والمجمعات نفسها في البرامج الثلاثة لأنها قاعدة بيانات واحدة.</p>
+</main>
+<script src="firebase-config.js"></script>
+<script src="db.js"></script>
+<script>
+var db = PortfolioDB.load();
+var $ = function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function toast(m){var t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove();},2600);}
+
+function render(){
+  var rank=PortfolioDB.contestRanking(db);
+  var leader=rank[0];
+  $("stats").innerHTML=[[db.circles.length,"حلقة متنافسة"],[db.contest.length,"نتيجة أسبوعية"],
+    [leader?esc(leader.circle.name):"—","الحلقة المتصدرة"],[leader?leader.total:"—","نقاط المتصدرة"]]
+    .map(function(x){return '<div class="stat"><b style="font-size:1.25rem">'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join("");
+  var max=leader?leader.total:1;
+  $("ranking").innerHTML=rank.map(function(r,i){
+    var students=db.students.filter(function(s){return s.circleId===r.circle.id;}).length;
+    return '<div class="row"><div class="rank-num '+(i===0?"first":"")+'">'+(i===0?"🏆":i+1)+'</div>'+
+      '<div class="grow"><h3>'+esc(r.circle.name)+(i===0?' <span class="badge gold">الأفضل هذا الشهر</span>':'')+'</h3>'+
+      '<p>'+esc(PortfolioDB.complexOf(db,r.circle.complexId).name)+' • المعلم: '+esc(r.circle.teacher)+' • '+students+' طلاب • '+r.weeks+' أسابيع • المتوسط '+r.average+'</p>'+
+      '<div class="bar purple" style="margin-top:7px"><i style="width:'+Math.round(r.total/max*100)+'%"></i></div></div>'+
+      '<span class="badge purple">'+r.total+' نقطة</span></div>';
+  }).join("");
+  $("recent").innerHTML=db.contest.slice(-10).reverse().map(function(x){
+    var c=PortfolioDB.circleOf(db,x.circleId);
+    return '<div class="row"><div class="grow"><h3>'+esc(c.name)+'</h3><p>الأسبوع '+x.week+' • '+esc(PortfolioDB.complexOf(db,c.complexId).name)+'</p></div><span class="badge purple">'+x.score+' / 100</span></div>';
+  }).join("");
+}
+$("cCircle").innerHTML=db.circles.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+' — '+esc(PortfolioDB.complexOf(db,c.complexId).name)+'</option>';}).join("");
+$("addScore").addEventListener("click",function(){
+  var score=Math.max(0,Math.min(100,Number($("cScore").value)||0));
+  var week=Number($("cWeek").value), circleId=$("cCircle").value;
+  var existing=db.contest.find(function(x){return x.circleId===circleId && x.week===week;});
+  if(existing) existing.score=score;
+  else db.contest.push({id:PortfolioDB.uid("ct"),circleId:circleId,week:week,score:score});
+  PortfolioDB.save(db);render();toast("حُفظت النتيجة وتحدّث الترتيب ✓");
+});
+window.addEventListener("portfolio-db-updated",function(){db=PortfolioDB.load();render();});
+render();
+</script>
+</body>
+</html>

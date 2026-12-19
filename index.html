@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نماذج الأعمال — برامج إدارة الحلقات</title>
+<meta name="description" content="نماذج أعمال تفاعلية لبرامج إدارة حلقات تحفيظ القرآن: متابعة الطلاب وأولياء الأمور، جودة الحلقات، ومسابقة الحلقات الشهرية.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="mark">ن</div>
+  <div class="brand">نماذج الأعمال<small>برامج إدارة حلقات تحفيظ القرآن</small></div>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>نماذج الأعمال</h1>
+    <p>ثلاثة برامج تفاعلية لإدارة الحلقات والمجمعات، جرّبها مباشرة ببيانات تجريبية وهمية مترابطة بين البرامج الثلاثة.</p>
+  </section>
+
+  <div class="notice"><span>تنبيه</span>هذه البرامج للعرض فقط، لذلك لا توجد فيها كلمات مرور، ويمكن برمجة أي موقع إن شاء الله حسب طلب الجمعية.</div>
+
+  <section class="grid" aria-label="البرامج">
+    <a class="card prog" href="students.html">
+      <div class="icon green">👨‍🎓</div>
+      <h2>متابعة الطلاب وأولياء الأمور</h2>
+      <p>الحضور والتسميع والدرجات ورسائل ولي الأمر بمتغيرات لكل طالب.</p>
+      <b>افتح النموذج ←</b>
+    </a>
+    <a class="card prog" href="quality.html">
+      <div class="icon blue">✅</div>
+      <h2>جودة الحلقات وزيارات التقييم</h2>
+      <p>زيارات تقييم بالنسب والمستويات، ومهام متابعة للمشرفين.</p>
+      <b>افتح النموذج ←</b>
+    </a>
+    <a class="card prog" href="contest.html">
+      <div class="icon purple">🏆</div>
+      <h2>مسابقة الحلقات الشهرية</h2>
+      <p>منافسة الحلقات على لقب الحلقة الأفضل في الشهر بنتائج أسبوعية.</p>
+      <b>افتح النموذج ←</b>
+    </a>
+  </section>
+
+  <h2 class="sec">البيانات التجريبية المشتركة</h2>
+  <section class="stats" id="stats"></section>
+  <div class="card" style="margin-top:14px">
+    <p style="margin-top:0">البرامج الثلاثة مرتبطة بقاعدة بيانات واحدة: المجمعات والحلقات والطلاب نفسها تظهر فيها كلها، وأي تعديل تجريه في برنامج ينعكس على البقية. جميع الأسماء والأرقام وهمية للعرض فقط.</p>
+    <button class="btn warn" id="resetBtn" type="button">إعادة تعيين البيانات التجريبية</button>
+  </div>
+  <p class="foot">نماذج أعمال للعرض — ويمكن برمجة موقع خاص بجمعيتكم باسمها وشعارها وطلباتها إن شاء الله.</p>
+</main>
+<script src="firebase-config.js"></script>
+<script src="db.js"></script>
+<script>
+var db = PortfolioDB.load();
+function render() {
+  var items = [
+    [db.complexes.length, "مجمعات تجريبية"],
+    [db.circles.length, "حلقة"],
+    [db.students.length, "طالبًا وهميًا"],
+    [db.recitations.length, "سجل تسميع"],
+    [db.visits.length, "زيارة تقييم"],
+    [db.tasks.length, "مهمة متابعة"],
+    [db.contest.length, "نتيجة أسبوعية"],
+    [db.supervisors.length, "مشرفين وهميين"]
+  ];
+  document.getElementById("stats").innerHTML = items.map(function (x) {
+    return '<div class="stat"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>';
+  }).join("");
+}
+render();
+window.addEventListener("portfolio-db-updated", function () { db = PortfolioDB.load(); render(); });
+document.getElementById("resetBtn").addEventListener("click", function () {
+  db = PortfolioDB.reset(); render();
+  var t = document.createElement("div"); t.className = "toast"; t.textContent = "تمت إعادة تعيين البيانات التجريبية ✓";
+  document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متابعة الطلاب وأولياء الأمور — نماذج الأعمال</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="mark">👨‍🎓</div>
+  <div class="brand">متابعة الطلاب وأولياء الأمور<small>نموذج عرض ببيانات تجريبية</small></div>
+  <a class="back" href="index.html">نماذج الأعمال</a>
+</div></header>
+<main class="wrap">
+  <section class="hero"><h1>متابعة الطلاب</h1><p>ابحث عن طالب، سجّل حضوره وتسميعه ودرجته، وجهّز رسالة ولي أمره بمتغيرات جاهزة.</p></section>
+  <div class="notice"><span>تنبيه</span>هذه البرامج للعرض فقط، لذلك لا توجد فيها كلمات مرور، ويمكن برمجة أي موقع إن شاء الله حسب طلب الجمعية.</div>
+
+  <section class="stats" id="stats"></section>
+
+  <div class="controls">
+    <div><label for="q">بحث باسم الطالب</label><input id="q" type="search" placeholder="اكتب اسم الطالب…"></div>
+    <div><label for="circleFilter">الحلقة</label><select id="circleFilter"><option value="">كل الحلقات</option></select></div>
+  </div>
+
+  <div class="list" id="students"></div>
+
+  <section class="card hidden" id="detail" style="margin-top:18px"></section>
+  <p class="foot">بيانات تجريبية وهمية — التعديلات هنا تنعكس على البرامج الثلاثة لأنها قاعدة بيانات واحدة.</p>
+</main>
+<script src="firebase-config.js"></script>
+<script src="db.js"></script>
+<script>
+var db = PortfolioDB.load(), selectedId = null, selectedGrade = 15;
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function toast(msg) { var t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(function(){t.remove();},2600); }
+function today() { return new Date().toISOString().slice(0,10); }
+
+function renderStats() {
+  var todayAtt = db.attendance.filter(function(a){return a.date===today();});
+  var present = todayAtt.filter(function(a){return a.present;}).length;
+  var grades = db.recitations.map(function(r){return r.grade;});
+  var avg = grades.length ? (grades.reduce(function(a,b){return a+b;},0)/grades.length).toFixed(1) : "—";
+  $("stats").innerHTML = [
+    [db.students.length,"طالبًا وهميًا"],[db.circles.length,"حلقة"],
+    [present + " / " + todayAtt.length,"حضور اليوم"],[avg,"متوسط الدرجات"]
+  ].map(function(x){return '<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join("");
+}
+function renderList() {
+  var q = $("q").value.trim(), cf = $("circleFilter").value;
+  var rows = db.students.filter(function(s){
+    return (!cf || s.circleId===cf) && (!q || s.name.indexOf(q)>-1);
+  }).slice(0, 36);
+  $("students").innerHTML = rows.length ? rows.map(function(s){
+    var c = PortfolioDB.circleOf(db,s.circleId), last = PortfolioDB.lastRecitation(db,s.id);
+    return '<div class="row"><div class="grow"><h3>'+esc(s.name)+'</h3><p>'+esc(c.name)+' • '+esc(PortfolioDB.complexOf(db,c.complexId).name)+
+      (last ? ' • آخر تسميع: '+esc(last.surah)+' — الدرجة '+last.grade : '')+'</p>'+
+      '<div class="bar" style="margin-top:7px"><i style="width:'+s.progress+'%"></i></div></div>'+
+      '<span class="badge">'+s.progress+'٪ من المنهج</span>'+
+      '<button class="btn" type="button" data-open="'+s.id+'">فتح</button></div>';
+  }).join("") : '<div class="card">لا توجد نتائج مطابقة.</div>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-open]"), function(b){
+    b.addEventListener("click", function(){ selectedId=b.getAttribute("data-open"); renderDetail(); $("detail").scrollIntoView({behavior:"smooth"}); });
+  });
+}
+function renderDetail() {
+  var s = PortfolioDB.studentOf(db, selectedId); if (!s.id) return;
+  var c = PortfolioDB.circleOf(db,s.circleId), last = PortfolioDB.lastRecitation(db,s.id);
+  var att = db.attendance.find(function(a){return a.studentId===s.id && a.date===today();});
+  var history = db.recitations.filter(function(r){return r.studentId===s.id;}).sort(function(a,b){return b.date.localeCompare(a.date);}).slice(0,6);
+  var msg = "السلام عليكم ورحمة الله وبركاته\nنفيدكم بأن ابنكم {الطالب} في {الحلقة} سمّع اليوم {النوع} من سورة {السورة} بمقدار {الوجوه} وجه، وحصل على درجة {الدرجة}.\nبارك الله فيه وفيكم.";
+  var preview = msg.replace("{الطالب}",s.name).replace("{الحلقة}",c.name)
+    .replace("{النوع}",last?last.type:"—").replace("{السورة}",last?last.surah:"—")
+    .replace("{الوجوه}",last?last.faces:"—").replace("{الدرجة}",last?last.grade:"—");
+  $("detail").classList.remove("hidden");
+  $("detail").innerHTML =
+    '<h2 style="margin-top:0">'+esc(s.name)+'</h2>'+
+    '<p>'+esc(c.name)+' • '+esc(PortfolioDB.complexOf(db,c.complexId).name)+' • المعلم: '+esc(c.teacher)+'<br>جوال ولي الأمر (وهمي): '+esc(s.guardianPhone)+' • نسبة المنهج: '+s.progress+'٪</p>'+
+    '<div class="form">'+
+      '<div><label>حضور اليوم</label><div class="grades">'+
+        '<button type="button" id="attYes" class="'+(att&&att.present?"sel":"")+'">حاضر ✓</button>'+
+        '<button type="button" id="attNo" class="'+(att&&!att.present?"sel":"")+'">غائب</button></div></div>'+
+      '<div><label>⭐ اختر الدرجة</label><div class="grades" id="gradeBtns">'+
+        PortfolioDB.GRADE_OPTIONS.map(function(g){return '<button type="button" data-grade="'+g+'" class="'+(g===selectedGrade?"sel":"")+'">'+g+'</button>';}).join("")+'</div></div>'+
+      '<div class="two"><div><label>النوع</label><select id="rType"><option>حفظ جديد</option><option>مراجعة</option></select></div>'+
+      '<div><label>السورة</label><input id="rSurah" value="'+esc(last?last.surah:"الكهف")+'"></div></div>'+
+      '<div><label>عدد الوجوه</label><input id="rFaces" type="number" min="1" max="20" value="2"></div>'+
+      '<button class="btn" type="button" id="saveRec">حفظ التسميع والدرجة</button>'+
+    '</div>'+
+    '<h3>سجل التسميع</h3><div class="list">'+history.map(function(r){
+      return '<div class="row"><div class="grow"><h3>'+esc(r.type)+' — سورة '+esc(r.surah)+'</h3><p>'+r.date+' • '+r.faces+' وجه</p></div><span class="badge gold">الدرجة '+r.grade+'</span></div>';
+    }).join("")+'</div>'+
+    '<h3>رسالة ولي الأمر بمتغيرات</h3>'+
+    '<p style="color:#68776d">المتغيرات المتاحة: {الطالب} {الحلقة} {النوع} {السورة} {الوجوه} {الدرجة} — وتُبدَّل تلقائيًا لكل طالب.</p>'+
+    '<div class="msg" id="msgPreview">'+esc(preview)+'</div>'+
+    '<button class="btn ghost" type="button" id="copyMsg" style="margin-top:10px">نسخ الرسالة</button>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-grade]"), function(b){
+    b.addEventListener("click", function(){ selectedGrade=Number(b.getAttribute("data-grade")); renderDetail(); });
+  });
+  function setAtt(present){
+    var row = db.attendance.find(function(a){return a.studentId===s.id && a.date===today();});
+    if (row) row.present=present; else db.attendance.push({id:PortfolioDB.uid("a"),studentId:s.id,date:today(),present:present});
+    PortfolioDB.save(db); renderStats(); renderDetail(); toast(present?"سُجّل حاضرًا ✓":"سُجّل غائبًا");
+  }
+  $("attYes").addEventListener("click",function(){setAtt(true);});
+  $("attNo").addEventListener("click",function(){setAtt(false);});
+  $("saveRec").addEventListener("click",function(){
+    db.recitations.push({id:PortfolioDB.uid("r"),studentId:s.id,date:today(),type:$("rType").value,surah:$("rSurah").value.trim()||"—",faces:Math.max(1,Number($("rFaces").value)||1),grade:selectedGrade});
+    s.progress=Math.min(100,s.progress+1);
+    PortfolioDB.save(db); renderStats(); renderList(); renderDetail(); toast("حُفظ التسميع والدرجة ✓");
+  });
+  $("copyMsg").addEventListener("click",function(){
+    var text=$("msgPreview").textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function(){toast("نُسخت الرسالة ✓");});
+    else toast("انسخ الرسالة من المعاينة");
+  });
+}
+$("circleFilter").innerHTML = '<option value="">كل الحلقات</option>' + db.circles.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join("");
+$("q").addEventListener("input",renderList);
+$("circleFilter").addEventListener("change",renderList);
+window.addEventListener("portfolio-db-updated",function(){db=PortfolioDB.load();renderStats();renderList();});
+renderStats(); renderList();
+</script>
+</body>
+</html>
