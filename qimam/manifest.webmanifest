@@ -1,0 +1,11 @@
+{
+  "name": "قمم الحلقات",
+  "short_name": "قمم الحلقات",
+  "description": "نظام إدارة وتقييم حلقات تحفيظ القرآن الكريم",
+  "dir": "rtl",
+  "lang": "ar",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F2EDE1",
+  "theme_color": "#153B2F"
+}
