@@ -105,7 +105,7 @@ const ICONURL='data:image/svg+xml,'+encodeURIComponent(ICON);
 let DB={cx:[]},S={role:null,lr:'g',cid:null,hid:null,vh:null,tab:'ha',rp:null,os:null,eid:null,gen:false},unsub=[];
 const save=()=>{};
 function soft(){const a=document.activeElement;if((a&&['INPUT','SELECT','TEXTAREA'].includes(a.tagName))||S.role=='t'||document.querySelector('.tc[data-k]'))return;if([...document.querySelectorAll('input:not([type=checkbox]),textarea')].some(x=>x.value!==x.defaultValue))return;R()}
-function enter(id){S.role='s';S.cid=id;S.tab='st';S.gen=true;S.os=null;S.vh=null;listen(id);R()}
+function enter(id){S.role='s';S.cid=id;S.tab='st';S.gen=true;S.os=null;S.vh=null;R()}
 const uid=()=>Math.random().toString(36).slice(2,9);
 const E=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};

@@ -269,7 +269,7 @@ document.body.appendChild(fab);
 /* ===== PWA: Service Worker موحّد + تثبيت ===== */
 if('serviceWorker' in navigator){
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('/sw.js').catch(function(){});
+    navigator.serviceWorker.register('sw.js').catch(function(){});
   });
 }
 var deferredPrompt=null;
