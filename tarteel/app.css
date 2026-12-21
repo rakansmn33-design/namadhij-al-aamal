@@ -94,3 +94,5 @@ button:hover{filter:brightness(1.07)}
 .mnav{display:flex;gap:8px;margin-top:10px}
 .mnav button{flex:1;min-height:50px;font-size:16px}
 @media print{#fabQ,#installBar,#mushaf{display:none!important}}
+
+#mushaf #mBody{will-change:transform;touch-action:pan-y}

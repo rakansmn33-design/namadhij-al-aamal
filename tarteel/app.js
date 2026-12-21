@@ -222,11 +222,37 @@ function buildReader(){
   };
   d.querySelector('#mZoomIn').onclick=function(){MZOOM=Math.min(1.6,MZOOM+0.1);localStorage.setItem('mzoom',MZOOM);fitMushaf(d)};
   d.querySelector('#mZoomOut').onclick=function(){MZOOM=Math.max(0.7,MZOOM-0.1);localStorage.setItem('mzoom',MZOOM);fitMushaf(d)};
-  var tx=null;
-  d.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+  var tx=null,ty=null,dx=0,swiping=false;
+  var mBodyEl=function(){return d.querySelector('#mBody')};
+  d.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;ty=e.touches[0].clientY;dx=0;swiping=false;
+    var b=mBodyEl();if(b){b.style.transition='none'}},{passive:true});
+  d.addEventListener('touchmove',function(e){
+    if(tx===null)return;var cx=e.touches[0].clientX,cy=e.touches[0].clientY;
+    if(!swiping&&Math.abs(cx-tx)>12&&Math.abs(cx-tx)>Math.abs(cy-ty)*1.4)swiping=true;
+    if(swiping){dx=cx-tx;var b=mBodyEl();
+      /* مقاومة عند أول/آخر صفحة */
+      if((curPage>=604&&dx>0)||(curPage<=1&&dx<0))dx=dx/3;
+      if(b)b.style.transform='translateX('+dx+'px)';
+      if(e.cancelable)e.preventDefault();}
+  },{passive:false});
   d.addEventListener('touchend',function(e){
-    if(tx===null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;
-    if(Math.abs(dx)>60)showPage(curPage+(dx>0?1:-1)); /* سحب لليمين = التالية في RTL */
+    if(tx===null)return;var b=mBodyEl(),w=d.clientWidth||360;
+    var go=swiping&&Math.abs(dx)>Math.min(90,w*0.22);
+    var dir=dx>0?1:-1; /* سحب لليمين = الصفحة التالية، لليسار = السابقة */
+    tx=null;ty=null;
+    if(!b){if(go)showPage(curPage+dir);return}
+    b.style.transition='transform .22s ease';
+    if(go){
+      b.style.transform='translateX('+(dir>0?w:-w)+'px)';
+      setTimeout(function(){
+        b.style.transition='none';
+        b.style.transform='translateX('+(dir>0?-w:w)+'px)';
+        showPage(curPage+dir).then(function(){
+          requestAnimationFrame(function(){b.style.transition='transform .22s ease';b.style.transform='translateX(0)'});
+        });
+      },220);
+    }else{b.style.transform='translateX(0)'}
+    dx=0;swiping=false;
   },{passive:true});
   document.addEventListener('keydown',function(e){
     if(d.hidden)return;
@@ -251,6 +277,7 @@ async function showPage(P){
     d.querySelector('#mJuz').selectedIndex=ji;
     /* تجهيز الصفحة التالية في الخلفية */
     if(P<604){pageData(P+1).catch(function(){});pageFont(P+1).catch(function(){})}
+    if(P>1){pageData(P-1).catch(function(){});pageFont(P-1).catch(function(){})}
   }catch(e){
     body.innerHTML='<div class="card"><h2>تعذر تحميل الصفحة</h2><p class="mu">تأكد من الاتصال ثم أعد المحاولة. الصفحات التي فتحتها سابقًا تعمل دون اتصال.</p></div>';
   }
